@@ -28,7 +28,7 @@ rm -rf device/xiaomi/sapphire-kernel
 git clone -b 17 https://github.com/CloRomSapphireTree/device_xiaomi_sapphire-kernel device/xiaomi/sapphire-kernel
 
 rm -rf device/xiaomi/sepolicy
-git clone -b 17 https://github.com/WibuRachSapphireTree/device_xiaomi_sepolicy device/xiaomi/sepolicy
+git clone -b 17 https://github.com/CloRomSapphireTree/device_xiaomi_sepolicy device/xiaomi/sepolicy
 
 rm -rf device/xiaomi/sapphire
 git clone -b 17 https://github.com/CloRomSapphireTree/device_xiaomi_sapphire device/xiaomi/sapphire
