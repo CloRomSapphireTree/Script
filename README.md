@@ -108,16 +108,16 @@ echo "============================"
 > If keys are placed in `vendor/lineage-priv/keys/` instead of `certs/`, AOSP sets `ro.*.build.tags=dev-keys` even on `user` builds.
 > **Always put your signing keys in `certs/`** (and remove `vendor/lineage-priv/` to avoid conflicts).
 
-### Option A: Clone Your Existing Keys Directly into `certs/` (Recommended — 1 Command, `release-keys`)
+### Option A: Clone Your Full Keys Bundle into `certs/` (Recommended — 1 Command, `release-keys` + APEX Overrides)
 
-Clone the `certs` branch of `Keys-for-unofficial-rom` directly into `certs/` at the root of the ROM source tree. Because `device/xiaomi/sapphire/sapphire.mk` uses `-include vendor/lineage-priv/keys/keys.mk`, keeping `vendor/lineage-priv` absent lets `vendor/neoteric/target/product/neoteric-target.mk` automatically pick up `certs/releasekey` via `sign.mk` and tag the build as **`release-keys`**:
+Clone the `certs` branch of `Keys-for-unofficial-rom` directly into `certs/` at the root of the ROM source tree. It includes all core keys, APEX certificate overrides, `Android.bp`, and `keys.mk` configured for `certs/releasekey`. `device/xiaomi/sapphire/sapphire.mk` automatically includes `-include certs/keys.mk`, and Neoteric-OS tags the build as **`release-keys`**:
 
 ```bash
 rm -rf vendor/lineage-priv certs
 git clone -b certs https://github.com/Huy7684/Keys-for-unofficial-rom certs
 
 # Verify keys are installed in certs/
-ls -la certs/releasekey.* certs/platform.*
+ls -la certs/keys.mk certs/releasekey.* certs/platform.*
 ```
 
 ### Option B: Generate Brand-New Keys with Neoteric-OS `genkeys` (`certs/`)
@@ -152,9 +152,14 @@ source build/envsetup.sh
 # - eng       : initial bring-up / debugging (root adb & full logging enabled)
 # - userdebug : daily testing
 # - user      : final release
-lunch sapphire-cp2a-eng
-# lunch sapphire-cp2a-userdebug
+lunch sapphire-cp2a-userdebug
 # lunch sapphire-cp2a-user
+# lunch sapphire-cp2a-eng
+
+# Optional: verify release-keys before starting m bacon (should print certs/releasekey and release-keys)
+for v in DEFAULT_SYSTEM_DEV_CERTIFICATE BUILD_KEYS BUILD_VERSION_TAGS; do
+    echo "$v = $(get_build_var $v)"
+done
 
 # Build OTA package (Neoteric-OS_sapphire-*.zip)
 m bacon
