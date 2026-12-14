@@ -1,10 +1,10 @@
-# HÆ°á»›ng dáº«n Clone Tree & Sign Key â€” Neoteric-OS (CLO / Android 17) cho Xiaomi Sapphire
+# Neoteric-OS (CLO / Android 17) Build Guide for Xiaomi Sapphire
 
-TÃ i liá»‡u nÃ y tá»•ng há»£p Ä‘áº§y Ä‘á»§ cÃ¡c lá»‡nh chuáº©n Ä‘á»ƒ sync/clone tree tá»« `CloRomSapphireTree` (nhÃ¡nh `17`), cáº¥u hÃ¬nh signing keys vÃ  build ROM **Neoteric-OS (`cnb` / Android 17)** cho **Xiaomi Redmi Note 13 4G (`sapphire` / `sapphiren`)**.
+Complete guide for syncing Neoteric-OS (`cnb` / Android 17), cloning the CLO-ported Sapphire trees and SM6225 HALs from `CloRomSapphireTree`, configuring signing keys, and building for **Xiaomi Redmi Note 13 4G (`sapphire` / `sapphiren`)**.
 
 ---
 
-## 1. Sync source Neoteric-OS
+## 1. Sync Neoteric-OS Source
 
 ```bash
 mkdir -p neo && cd neo
@@ -14,9 +14,9 @@ repo sync -c --force-sync --optimized-fetch --no-tags --no-clone-bundle --prune 
 
 ---
 
-## 2. Clone Device Trees, Vendor & Dependencies
+## 2. Clone Device Trees, Kernel, Vendor & Dependencies
 
-Cháº¡y tá»« thÆ° má»¥c gá»‘c source ROM (`~/neo`):
+Run from the root of the ROM source tree (`~/neo`):
 
 ```bash
 # ==========================================
@@ -52,10 +52,10 @@ echo "============================"
 
 ---
 
-## 3. Clone HALs & SEPolicy cho SM6225 (CLO)
+## 3. Clone HALs & SEPolicy for SM6225 (CLO)
 
 > [!IMPORTANT]
-> **KHÃ”NG clone `hardware/qcom-caf/common`** trÃªn Neoteric-OS / ROM base CLO (vÃ¬ CLO Ä‘Ã£ dÃ¹ng `device/qcom/common`). Thay vÃ o Ä‘Ã³ chá»‰ cáº§n táº¡o 3 symlink `os_pickup` á»Ÿ cuá»‘i Ä‘oáº¡n lá»‡nh bÃªn dÆ°á»›i.
+> **Do NOT clone `hardware/qcom-caf/common`** on Neoteric-OS / CLO-based ROMs (CLO uses `device/qcom/common` instead). Create the 3 CLO `os_pickup` symlinks below so Soong and Make pick up `hardware/qcom-caf/sm6225`.
 
 ```bash
 # ==========================================
@@ -89,7 +89,7 @@ git clone --depth 1 -b lineage-24.0-caf-sm6225 https://github.com/sapphire-sm622
 rm -rf device/qcom/sepolicy_vndr/sm6225
 git clone -b 17 https://github.com/CloRomSapphireTree/device_qcom_sepolicy_vndr.git device/qcom/sepolicy_vndr/sm6225
 
-# Báº¯t buá»™c: táº¡o symlink os_pickup cá»§a CLO cho hardware/qcom-caf/sm6225
+# Required: CLO os_pickup symlinks for hardware/qcom-caf/sm6225
 ln -sf ../../../device/qcom/common/os_pickup.bp hardware/qcom-caf/sm6225/Android.bp
 ln -sf ../../../device/qcom/common/os_pickup.mk hardware/qcom-caf/sm6225/Android.mk
 ln -sf ../../../../device/qcom/common/os_pickup_audio-ar.mk hardware/qcom-caf/sm6225/audio/Android.mk
@@ -101,14 +101,14 @@ echo "============================"
 
 ---
 
-## 4. CÃ¡ch Sign Key (chá»n 1 trong 2 cÃ¡ch)
+## 4. Setup Signing Keys (Choose ONE Method)
 
 > [!WARNING]
-> Chá»‰ dÃ¹ng **1 trong 2 cÃ¡ch** bÃªn dÆ°á»›i (khÃ´ng Ä‘á»ƒ Ä‘á»“ng thá»i cáº£ `certs/releasekey.*` vÃ  `vendor/lineage-priv/keys/keys.mk` Ä‘á»ƒ trÃ¡nh ghi Ä‘Ã¨ láº«n nhau).
+> Use **only one** of the two methods below. Do not keep both `certs/releasekey.*` and `vendor/lineage-priv/keys/keys.mk` at the same time to avoid signing conflicts.
 
-### CÃ¡ch 1: DÃ¹ng bá»™ `priv-keys` cÃ³ sáºµn (KhuyÃªn dÃ¹ng â€” kÃ½ luÃ´n cáº£ APEX overrides)
+### Option A: Use Existing `priv-keys` Bundle (Recommended — Includes APEX Overrides)
 
-File `device/xiaomi/sapphire/sapphire.mk` Ä‘Ã£ cÃ³ sáºµn `-include vendor/lineage-priv/keys/keys.mk`, nÃªn chá»‰ cáº§n giáº£i nÃ©n vÃ o `vendor/`:
+`device/xiaomi/sapphire/sapphire.mk` already includes `-include vendor/lineage-priv/keys/keys.mk`, so simply extract `lineage-priv.zip` into `vendor/`:
 
 ```bash
 rm -rf /tmp/sapphire_keys vendor/lineage-priv certs
@@ -116,13 +116,13 @@ git clone https://github.com/Huy7684/Keys-for-unofficial-rom /tmp/sapphire_keys
 unzip -q /tmp/sapphire_keys/lineage-priv.zip -d vendor/
 rm -rf /tmp/sapphire_keys
 
-# Kiá»ƒm tra Ä‘Ã£ cÃ³ Ä‘á»§ key chÆ°a
+# Verify keys are installed
 ls -la vendor/lineage-priv/keys/keys.mk vendor/lineage-priv/keys/releasekey.*
 ```
 
-### CÃ¡ch 2: Tá»± táº¡o key má»›i theo chuáº©n Neoteric-OS (`certs/`)
+### Option B: Generate New Keys with Neoteric-OS `genkeys` (`certs/`)
 
-Neoteric-OS cÃ³ sáºµn hÃ m `genkeys` trong `vendor/neoteric/build/envsetup.sh`. Khi cÃ³ `certs/releasekey.*`, `vendor/neoteric/target/product/neoteric-target.mk` sáº½ tá»± Ä‘á»™ng include `vendor/neoteric/target/product/sign.mk`:
+Neoteric-OS provides a built-in `genkeys` helper in `vendor/neoteric/build/envsetup.sh`. When `certs/releasekey.*` exists, `vendor/neoteric/target/product/neoteric-target.mk` automatically includes `vendor/neoteric/target/product/sign.mk`:
 
 ```bash
 rm -rf vendor/lineage-priv certs
@@ -130,7 +130,7 @@ source build/envsetup.sh
 genkeys
 ```
 
-Hoáº·c táº¡o thá»§ cÃ´ng khÃ´ng cáº§n há»i tÆ°Æ¡ng tÃ¡c (Ä‘áº·t subject theo Ã½ mÃ y):
+Or generate them non-interactively with a custom certificate subject:
 
 ```bash
 rm -rf vendor/lineage-priv certs
@@ -143,25 +143,24 @@ done
 
 ---
 
-## 5. Build ROM
+## 5. Build the ROM
 
 ```bash
 source build/envsetup.sh
 
-# Chá»n 1 trong 3 biáº¿n thá»ƒ:
-# - eng       : láº§n Ä‘áº§u bring-up, cÃ³ sáºµn adb root + debug dá»… báº¯t logcat
-# - userdebug : dÃ¹ng háº±ng ngÃ y / test á»•n Ä‘á»‹nh
-# - user      : báº£n phÃ¡t hÃ nh cuá»‘i
+# Pick a build variant:
+# - eng       : initial bring-up / debugging (root adb & full logging enabled)
+# - userdebug : daily testing
+# - user      : final release
 lunch sapphire-cp2a-eng
 # lunch sapphire-cp2a-userdebug
 # lunch sapphire-cp2a-user
 
-# Build OTA zip (Neoteric-OS_sapphire-*.zip)
+# Build OTA package (Neoteric-OS_sapphire-*.zip)
 m bacon
 ```
 
-File ROM sau khi build xong sáº½ náº±m táº¡i:
+The output OTA package will be located at:
 ```
 out/target/product/sapphire/Neoteric-OS_sapphire-5.0-*.zip
 ```
-
