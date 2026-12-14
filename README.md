@@ -103,26 +103,26 @@ echo "============================"
 
 ## 4. Setup Signing Keys (Choose ONE Method)
 
-> [!WARNING]
-> Use **only one** of the two methods below. Do not keep both `certs/releasekey.*` and `vendor/lineage-priv/keys/keys.mk` at the same time to avoid signing conflicts.
+> [!IMPORTANT]
+> On Neoteric-OS, `build/make/core/config.mk` checks `filter certs/%,$(DEFAULT_SYSTEM_DEV_CERTIFICATE)` to set `BUILD_KEYS := release-keys`.
+> If keys are placed in `vendor/lineage-priv/keys/` instead of `certs/`, AOSP sets `ro.*.build.tags=dev-keys` even on `user` builds.
+> **Always put your signing keys in `certs/`** (and remove `vendor/lineage-priv/` to avoid conflicts).
 
-### Option A: Use Existing `priv-keys` Bundle (Recommended — Includes APEX Overrides)
+### Option A: Clone Your Existing Keys Directly into `certs/` (Recommended — 1 Command, `release-keys`)
 
-`device/xiaomi/sapphire/sapphire.mk` already includes `-include vendor/lineage-priv/keys/keys.mk`, so simply extract `lineage-priv.zip` into `vendor/`:
+Clone the `certs` branch of `Keys-for-unofficial-rom` directly into `certs/` at the root of the ROM source tree. Because `device/xiaomi/sapphire/sapphire.mk` uses `-include vendor/lineage-priv/keys/keys.mk`, keeping `vendor/lineage-priv` absent lets `vendor/neoteric/target/product/neoteric-target.mk` automatically pick up `certs/releasekey` via `sign.mk` and tag the build as **`release-keys`**:
 
 ```bash
-rm -rf /tmp/sapphire_keys vendor/lineage-priv certs
-git clone https://github.com/Huy7684/Keys-for-unofficial-rom /tmp/sapphire_keys
-unzip -q /tmp/sapphire_keys/lineage-priv.zip -d vendor/
-rm -rf /tmp/sapphire_keys
+rm -rf vendor/lineage-priv certs
+git clone -b certs https://github.com/Huy7684/Keys-for-unofficial-rom certs
 
-# Verify keys are installed
-ls -la vendor/lineage-priv/keys/keys.mk vendor/lineage-priv/keys/releasekey.*
+# Verify keys are installed in certs/
+ls -la certs/releasekey.* certs/platform.*
 ```
 
-### Option B: Generate New Keys with Neoteric-OS `genkeys` (`certs/`)
+### Option B: Generate Brand-New Keys with Neoteric-OS `genkeys` (`certs/`)
 
-Neoteric-OS provides a built-in `genkeys` helper in `vendor/neoteric/build/envsetup.sh`. When `certs/releasekey.*` exists, `vendor/neoteric/target/product/neoteric-target.mk` automatically includes `vendor/neoteric/target/product/sign.mk`:
+Neoteric-OS provides a built-in `genkeys` helper in `vendor/neoteric/build/envsetup.sh`. When `certs/releasekey.*` exists, `vendor/neoteric/target/product/neoteric-target.mk` automatically includes `vendor/neoteric/target/product/sign.mk` and tags the build as **`release-keys`**:
 
 ```bash
 rm -rf vendor/lineage-priv certs
